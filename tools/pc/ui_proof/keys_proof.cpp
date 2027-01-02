@@ -2,7 +2,8 @@
 // Lapisan UI game yang SEBENAR (platform/pc/cpp/mc_pc_ui.cpp) dengan game palsu yang hanya menulis kekunci yang sampai kepadanya. Dipandu oleh
 // tools/pc/ui_check.py (bahagian game_page): siapa dapat huruf bila chat dibuka, ditutup, dan bila game berjalan perlahan.
 // Dengan sistem MALAYCITY yang sebenar juga (source/malaycity): mesej plugin server diberi sebagai heksadesimal (server ...), dan yang app
-// hantar balik dicetak (TO SERVER ...), jadi halaman CEF di Windows diuji tanpa server (bahagian server_pages).
+// hantar balik dicetak (TO SERVER ...), jadi halaman CEF di Windows diuji tanpa server (bahagian server_pages). Sistem tu jalan dalam thread sendiri,
+// macam dalam app: GTA dan SA-MP bukan dalam thread tetingkap.
 //   keys_proof.exe <folder halaman> <folder tulis WebView2> <ms setiap frame> [lebar tinggi]
 #include "../../../source/samp/core/extension.h"
 #include "key_bindings.h"
@@ -17,6 +18,7 @@
 #include <SDL.h>
 #include <SDL_syswm.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
@@ -33,9 +35,10 @@ namespace
 using Clock = std::chrono::steady_clock;
 const Clock::time_point Start = Clock::now();
 std::mutex Lock;
-std::deque<std::string> Orders;
+std::deque<std::string> Orders, GameOrders;
 std::string Pages, Browser;
-bool PanelOpen, PageHolds, Held[SDL_NUM_SCANCODES];
+std::atomic<bool> PanelOpen{false}, PageHolds{false};
+bool Held[SDL_NUM_SCANCODES];
 mcsamp::Extension Systems;
 SDL_Window *Window;
 
@@ -77,6 +80,39 @@ void release_keys()
             return SDL_ResetKeyboard();
 }
 
+// Thread game
+void play()
+{
+    for (;; SDL_Delay(16))
+    {
+        std::deque<std::string> now;
+        {
+            const std::lock_guard<std::mutex> hold(Lock);
+            now.swap(GameOrders);
+        }
+        for (const std::string &order : now)
+        {
+            std::istringstream in(order);
+            std::string what, hex, bytes;
+            in >> what >> hex;
+            if (what == "server")  // satu mesej plugin
+            {
+                for (size_t i = 0; i + 1 < hex.size(); i += 2)
+                    bytes += (char)strtol(hex.substr(i, 2).c_str(), nullptr, 16);
+                Systems.message((const unsigned char *)bytes.data(), bytes.size());
+            }
+            else if (what == "gta")  // gta 1: menu GTA terbuka (source/samp/game_mobile/doors.cpp, check_menu)
+            {
+                mc_ui_show(hex != "1");
+                Systems.menu(hex == "1");
+            }
+            else  // gone
+                Systems.server_gone(false);
+        }
+        Systems.frame();
+    }
+}
+
 bool obey(const std::string &order)
 {
     std::istringstream in(order);
@@ -97,23 +133,11 @@ bool obey(const std::string &order)
         mc_ui_send("keys", mcpc::changed_keys_json().c_str());
         say("KEYS %s", mcpc::valid_keys(keys) ? mcpc::changed_keys_json().c_str() : "not valid");
     }
-    else if (what == "server")  // satu mesej plugin
+    else if (what == "server" || what == "gta" || what == "gone")
     {
-        std::string bytes;
-        in >> event;
-        for (size_t i = 0; i + 1 < event.size(); i += 2)
-            bytes += (char)strtol(event.substr(i, 2).c_str(), nullptr, 16);
-        Systems.message((const unsigned char *)bytes.data(), bytes.size());
+        const std::lock_guard<std::mutex> hold(Lock);
+        GameOrders.push_back(order);
     }
-    else if (what == "gta")  // gta 1: menu GTA terbuka (source/samp/game_mobile/doors.cpp, check_menu)
-    {
-        int open = 0;
-        in >> open;
-        mc_ui_show(!open);
-        Systems.menu(open != 0);
-    }
-    else if (what == "gone")
-        Systems.server_gone(false);
     else if (what == "look")  // look 1: tetikus = kamera, macam os_mouse.inl semasa bermain; look 0: penunjuk
     {
         int on = 0;
@@ -285,6 +309,7 @@ int main(int argc, char **argv)
         const std::lock_guard<std::mutex> hold(Lock);
         Orders.push_back("quit");
     }).detach();
+    std::thread(play).detach();
 
     for (bool running = true; running;)
     {
@@ -296,7 +321,6 @@ int main(int argc, char **argv)
         for (const std::string &order : now)
             running = obey(order) && running;
         release_keys();
-        Systems.frame();
         mc_pc_ui_frame();
         if (mc_pc_ui_escape())
             say("GAME ESCAPE");

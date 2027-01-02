@@ -3,9 +3,9 @@
 //
 // Halaman dari server (CEF, mc_pc_web.cpp) digantung pada lapisan yang sama; yang difokus memegang tetikus dan papan kekunci, macam panel mcui.
 //
-// Dua thread: tetingkap (acara Windows, logik GTA, memuat; halaman miliknya) dan lukisan (OpenGL). Semasa memuat, GTA menyekat thread tetingkap
-// bersaat-saat tanpa menghantar frame, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus bergerak. Sebaik game berjalan
-// macam biasa, halaman masuk ke dalam gambar game (rakaman OBS dan gambar skrin game nampak UI).
+// Tiga thread: tetingkap (acara Windows; halaman miliknya), game (MainThread: logik GTA dan SA-MP) dan lukisan (OpenGL). Semasa memuat, GTA
+// menyekat thread tetingkap bersaat-saat tanpa menghantar frame, jadi Windows sendiri menindan halaman atas tetingkap dan skrin muat terus
+// bergerak. Sebaik game berjalan macam biasa, halaman masuk ke dalam gambar game (rakaman OBS dan gambar skrin game nampak UI).
 #include "key_bindings.h"
 #include "mc_pc.h"
 #include "mc_pc_web.h"
@@ -548,6 +548,7 @@ void mc_pc_ui_frame(void)
     front = GetForegroundWindow() == GameWindow;  // tetingkap dalam milik halaman tak pernah di depan sendiri
     if (was_front && !front)
         window_left();
+    mc_pc_web_frame();
     if (State == PageState::None)
         return;
     if (visible != Shown)
